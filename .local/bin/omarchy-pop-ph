@@ -1,0 +1,93 @@
+#!/bin/bash
+
+# omarchy:summary=Pop a window out with a placeholder that preserves the tiling layout.
+# omarchy:args=[width height]
+#
+# Spawns a placeholder terminal into the active window's slot BEFORE floating
+# it, so the remaining windows keep their layout (dwindle inserts new windows
+# into the focused window's container; when the real window floats, the
+# placeholder collapses into its exact former slot). Popping back in focuses
+# the placeholder, re-tiles the window over it, and kills the placeholder,
+# restoring the original layout.
+#
+# Only one window can be popped out at a time. Pressing the binding on a
+# different window while one is popped out does nothing.
+
+set -u
+
+width=${1:-1300}
+height=${2:-900}
+
+ph_class="omarchy-pop-ph"
+
+dispatch() {
+  hyprctl dispatch "$1" >/dev/null 2>&1
+}
+
+find_placeholder() {
+  hyprctl clients -j | jq -r --arg c "$ph_class" '[.[] | select(.class == $c)] | .[0].address // empty'
+}
+
+find_popped() {
+  hyprctl clients -j | jq -r '[.[] | select((.tags // []) | index("pop"))] | .[0].address // empty'
+}
+
+active_json=$(hyprctl activewindow -j)
+active_addr=$(echo "$active_json" | jq -r '.address')
+active_pinned=$(echo "$active_json" | jq '.pinned')
+active_floating=$(echo "$active_json" | jq '.floating')
+
+ph_addr=$(find_placeholder)
+popped_addr=$(find_popped)
+
+pop_in() {
+  local addr="$1" ph="$2"
+  if [[ -n "$ph" ]]; then
+    dispatch "hl.dsp.focus({ window = \"address:$ph\" })"
+  fi
+  dispatch "hl.dsp.window.pin({ window = \"address:$addr\" })"
+  if [[ "$active_floating" == "true" ]]; then
+    dispatch "hl.dsp.window.float({ window = \"address:$addr\", action = \"toggle\" })"
+  fi
+  dispatch "hl.dsp.window.tag({ window = \"address:$addr\", tag = \"-pop\" })"
+  if [[ -n "$ph" ]]; then
+    dispatch "hl.dsp.window.kill({ window = \"address:$ph\" })"
+  fi
+}
+
+pop_out() {
+  local addr="$1" ph=""
+  # Spawn the placeholder first so it inherits this window's slot.
+  foot -a "$ph_class" -T "pop placeholder" >/dev/null 2>&1 &
+  disown
+
+  for _ in $(seq 1 30); do
+    ph=$(find_placeholder)
+    [[ -n "$ph" ]] && break
+    sleep 0.1
+  done
+
+  if [[ "$active_floating" != "true" ]]; then
+    dispatch "hl.dsp.window.float({ window = \"address:$addr\", action = \"toggle\" })"
+  fi
+  dispatch "hl.dsp.window.resize({ window = \"address:$addr\", x = $width, y = $height })"
+  dispatch "hl.dsp.window.center({ window = \"address:$addr\" })"
+  dispatch "hl.dsp.window.pin({ window = \"address:$addr\" })"
+  dispatch "hl.dsp.window.alter_zorder({ window = \"address:$addr\", mode = \"top\" })"
+  dispatch "hl.dsp.window.tag({ window = \"address:$addr\", tag = \"+pop\" })"
+}
+
+if [[ "$active_pinned" == "true" ]]; then
+  # Pop back in.
+  pop_in "$active_addr" "$ph_addr"
+elif [[ -n "$ph_addr" && -z "$popped_addr" ]]; then
+  # Stale placeholder (its window was closed): clean up, then pop out.
+  dispatch "hl.dsp.window.kill({ window = \"address:$ph_addr\" })"
+  sleep 0.2
+  pop_out "$active_addr"
+elif [[ -n "$ph_addr" || ( -n "$popped_addr" && "$popped_addr" != "$active_addr" ) ]]; then
+  # Another window is already popped out; only one at a time.
+  exit 0
+else
+  pop_out "$active_addr"
+fi
