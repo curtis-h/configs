@@ -1,4 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/jesseduffield/lazygit/master/schema/config.json
 git:
   diffRenderers:
-    - command: delta --paging=never
+    - name: vscode
+      command: 'delta --dark --paging=never --line-numbers --syntax-theme="Visual Studio Dark+" --plus-style="syntax #294a2b" --plus-emph-style="syntax #335536"'
+    - name: vscode-split
+      command: 'delta --dark --paging=never --side-by-side --line-numbers --syntax-theme="Visual Studio Dark+" --plus-style="syntax #294a2b" --plus-emph-style="syntax #335536"'

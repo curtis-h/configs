@@ -14,6 +14,10 @@ alias ltt='eza --color=always --long --classify --tree --level=5 --icons --git -
 # less: keep ANSI colors when piping colored output (eza, git, ...)
 export LESS='-RFX'
 
+# truecolor: Windows Terminal supports 24-bit color but does not set COLORTERM,
+# so lazygit and delta would fall back to 256 colors (green becomes gray)
+[[ -n $WT_SESSION ]] && export COLORTERM=truecolor
+
 # flags
 alias cp='cp -v'
 alias ln='ln -v'
@@ -65,4 +69,4 @@ clean_git_branch() {
 }
 
 # omarchy aliases
-unalias a c cx cy d r t h ic ix icx
+unalias a c cx cy d r t h ic ix icx 2>/dev/null
