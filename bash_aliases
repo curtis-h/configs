@@ -70,3 +70,6 @@ clean_git_branch() {
 
 # omarchy aliases
 unalias a c cx cy d r t h ic ix icx 2>/dev/null
+
+# helix: open current folder by default, or given files
+h() { helix ${@:-.}; }
