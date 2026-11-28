@@ -33,6 +33,11 @@
 hl.unbind("SUPER + O")
 o.bind("SUPER + O", "Pop window out (float & pin)", "omarchy-pop-ph 1400 1401")
 
+-- Jump straight to the popped-out window (it carries the "pop" tag; arrow-key
+-- directional focus only walks the tiled layout, so it never reaches it).
+-- Was: SUPER + SHIFT + O launched Obsidian.
+o.rebind("SUPER + SHIFT + O", "Focus on popped-out window", hl.dsp.focus({ window = "tag:pop" }))
+
 -- Save the current window layout (class, args, workspace) so it can be
 -- restored after shutdown/reboot by the post-boot hook.
 o.bind("SUPER + SHIFT + R", "Save window layout", "hypr-window-snapshot --save")

@@ -72,6 +72,8 @@ pop_out() {
   fi
   dispatch "hl.dsp.window.resize({ window = \"address:$addr\", x = $width, y = $height })"
   dispatch "hl.dsp.window.center({ window = \"address:$addr\" })"
+  # Sit slightly above the exact center (105px up).
+  dispatch "hl.dsp.window.move({ window = \"address:$addr\", x = 0, y = -105, relative = true })"
   dispatch "hl.dsp.window.pin({ window = \"address:$addr\" })"
   dispatch "hl.dsp.window.alter_zorder({ window = \"address:$addr\", mode = \"top\" })"
   dispatch "hl.dsp.window.tag({ window = \"address:$addr\", tag = \"+pop\" })"
